@@ -1,0 +1,20 @@
+## Matplotlib settings used to regenerate Figures 2, 3, 5 and 6 of the Data
+## Descriptor (round 2) with tag zenodo-v4 of SHIFT2DC/lvdc-real-dataset.
+## Only the typeface and the PDF font type change; sizes come from run_all.sh.
+## Requires the Liberation Sans fonts (Debian/Ubuntu package: fonts-liberation).
+## Use: MATPLOTLIBRC=configs/matplotlibrc_figures_R2 ./run_all.sh
+
+font.family:      sans-serif
+font.sans-serif:  Liberation Sans
+
+## Text written as math (bold part labels, log-axis tick labels)
+mathtext.fontset: custom
+mathtext.rm:      Liberation Sans
+mathtext.sf:      Liberation Sans
+mathtext.it:      Liberation Sans:italic
+mathtext.bf:      Liberation Sans:bold
+mathtext.cal:     Liberation Sans:italic
+mathtext.tt:      Liberation Mono
+
+## Embed TrueType fonts in PDF files
+pdf.fonttype:     42
