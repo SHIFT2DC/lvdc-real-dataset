@@ -16,6 +16,11 @@ datasets:
       - "NRE K4 P1"
       - "NRE K6 P1"
     power_sum_name: "NRE_sum"
+    # Signals whose recorded level is correlated with vbus_col (Spearman) in
+    # validation stage 04 only. Not used for events, branch powers or figures.
+    vbus_level_spearman_cols:
+      - "BAT I"
+      - "Nachladung I"
     columns:
       - "P_ges"
       - "LF_ges"
@@ -77,6 +82,11 @@ datasets:
       - "NRE K4 P1"
       - "NRE K6 P1"
     power_sum_name: "NRE_sum"
+    # Signals whose recorded level is correlated with vbus_col (Spearman) in
+    # validation stage 04 only. Not used for events, branch powers or figures.
+    vbus_level_spearman_cols:
+      - "BAT I"
+      - "Nachladung I"
     columns:
       - "P_ges"
       - "LF_ges"

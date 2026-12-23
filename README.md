@@ -133,6 +133,13 @@ The values of Tables 3 to 5 are produced by `run_all.sh`. The files under `out/`
 | Table 4 | `out/reporting/<RUN_ID>/validation_summary/validation_summary.csv` |
 | Table 5 | `out/<DATASET>/<RUN_ID>/signal_changes/stats/signal_changes.csv` and `autocorrelation.csv` (Datasets A and B) |
 
+Validation stage 04 (cross-signal consistency) also writes, for Datasets A and B, the Spearman correlation between the recorded DC bus voltage (`NRE DCbus U`) and other signals to `out/<DATASET>/<RUN_ID>/cross_signal/stats/cross_signal_summary.json` (and `.csv`):
+
+- branch powers K1, K4 and K6: keys `spearman_vbus_power_NRE_K1_P1`, `spearman_vbus_power_NRE_K4_P1` and `spearman_vbus_power_NRE_K6_P1`;
+- battery current and AC/DC infeed current: keys `spearman_vbus_level_BAT_I` and `spearman_vbus_level_Nachladung_I`, computed over the recorded levels for the signals listed in `vbus_level_spearman_cols` of `configs/datasets.yaml`. A constant signal gives an undefined coefficient, written as `null`; this is the case of `BAT I` in Dataset A, where the battery current is 0 A in every row.
+
+The two current keys are not written at tag `zenodo-v4`. There, the same values are obtained by running stage 04 with a copy of `configs/datasets.yaml` in which `BAT I` and `Nachladung I` are added to `power_cols_candidates`; they then appear under `spearman_vbus_power_BAT_I` and `spearman_vbus_power_Nachladung_I`.
+
 The README of tag `zenodo-v4` describes the figures of the first version of the manuscript, which had five figures (no Figure 4) and used the default Matplotlib typeface. The derived file of Dataset C is regenerated and checked with the two scripts in `scripts/preprocess/`, which are not run by `run_all.sh` (see Data integrity notes).
 
 ### Preparing the figure files

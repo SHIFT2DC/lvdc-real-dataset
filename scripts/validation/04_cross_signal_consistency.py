@@ -29,6 +29,16 @@ Indicators
      order of the file. The sign convention of the recorded power is not
      documented, so no sign relation is assumed.
 
+4) Spearman correlation between the recorded levels of Vbus and other signals.
+   - Computed for the signals listed in vbus_level_spearman_cols of the
+     dataset configuration (in Datasets A and B, the battery current BAT I and
+     the AC/DC infeed current Nachladung I), over the rows in which time,
+     Vbus and the signal are valid, with the same tie handling as indicator 1.
+     The coefficient is undefined when the signal is constant, as BAT I in
+     Dataset A; it is then written as null in the JSON file and left empty
+     in the CSV file. These signals are used only here: they are not added
+     to the branch powers, the event descriptors or the figures.
+
 Inputs
 ------
 - Dataset configuration from configs/datasets.yaml (A/B/C)
@@ -41,6 +51,11 @@ Writes summary metrics to:
     - cross_signal_summary.csv
     - cross_signal_summary.json
     - params.json
+
+Indicator 4 is written to cross_signal_summary.json and .csv under the keys
+spearman_vbus_level_<signal> and n_rows_used_level_<signal>, where <signal>
+is the column name with spaces replaced by underscores (for example,
+spearman_vbus_level_BAT_I and spearman_vbus_level_Nachladung_I).
 
 Usage examples (run from the repository root)
 ---------------------------------------------
@@ -317,6 +332,8 @@ def main() -> None:
     power_cols_candidates = cfg.get("power_cols_candidates", [])
     power_cols_sum = cfg.get("power_cols_sum", [])
     power_sum_name = cfg.get("power_sum_name", "NRE_sum")
+    # Signals used only for the Spearman correlation of recorded levels with Vbus
+    level_spearman_cols = cfg.get("vbus_level_spearman_cols", [])
 
     # Deterministic choice of power column for this paper:
     # - A/B: NRE K1 P1 (main power signal used in the article)
@@ -337,6 +354,9 @@ def main() -> None:
         if col not in usecols:
             usecols.append(col)
     for col in power_cols_sum:
+        if col not in usecols:
+            usecols.append(col)
+    for col in level_spearman_cols:
         if col not in usecols:
             usecols.append(col)
 
@@ -407,6 +427,25 @@ def main() -> None:
             dp_pctl=float(args.dp_pctl),
         )
 
+    # ------------------------------------------------------------
+    # Spearman correlation of recorded levels: Vbus vs other signals
+    # (vbus_level_spearman_cols; used only here)
+    # ------------------------------------------------------------
+    level_metrics: Dict[str, Dict[str, float]] = {}
+    for col in level_spearman_cols:
+        if col not in df.columns:
+            continue
+        x = pd.to_numeric(df[col], errors="coerce")
+        ok = x.notna()
+        v_ok = v.loc[ok].reset_index(drop=True)
+        x_ok = x.loc[ok].reset_index(drop=True)
+        # A constant signal has no ranks to compare: the correlation is undefined.
+        if x_ok.nunique() < 2 or v_ok.nunique() < 2:
+            rho = float("nan")
+        else:
+            rho = _spearman(v_ok, x_ok)
+        level_metrics[col] = {"spearman": rho, "n_rows_used": int(len(x_ok))}
+
     created_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     summary: Dict[str, Any] = {
@@ -444,6 +483,14 @@ def main() -> None:
         summary[f"coherent_sign_n_{safe_col}"] = int(metrics["coherent_sign_n"])
         summary[f"n_rows_used_{safe_col}"] = int(metrics["n_rows_used"])
 
+    # Flatten the level correlations (indicator 4)
+    for col, metrics in level_metrics.items():
+        safe_col = col.replace(" ", "_")
+        rho = float(metrics["spearman"])
+        # Undefined coefficients are written as null (JSON) / empty (CSV).
+        summary[f"spearman_vbus_level_{safe_col}"] = None if np.isnan(rho) else rho
+        summary[f"n_rows_used_level_{safe_col}"] = int(metrics["n_rows_used"])
+
     # Params for traceability
     params: Dict[str, Any] = {
         "stage": "cross_signal",
@@ -462,6 +509,7 @@ def main() -> None:
         "power_cols_candidates": power_cols_candidates,
         "power_cols_sum": power_cols_sum,
         "power_sum_name": power_sum_name,
+        "vbus_level_spearman_cols": level_spearman_cols,
     }
 
     # Write outputs
